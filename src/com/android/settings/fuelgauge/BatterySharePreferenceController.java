@@ -5,10 +5,14 @@
 
 package com.android.settings.fuelgauge;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.hardware.PowerShareManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
-import android.os.ServiceManager;
 
 import androidx.preference.Preference;
 
@@ -24,6 +28,23 @@ public class BatterySharePreferenceController extends BasePreferenceController i
 
     private final PowerManager mPowerManager;
     private final PowerShareManager mPowerShareManager;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+
+    private final BroadcastReceiver mPowerShareReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (PowerShareManager.ACTION_POWER_SHARE_CHANGED.equals(intent.getAction())) {
+                mHandler.post(() -> {
+                    if (mPreference != null) {
+                        updateState(mPreference);
+                    }
+                });
+            }
+        }
+    };
+
+    private Preference mPreference;
+    private boolean mRegisteredReceiver;
 
     public BatterySharePreferenceController(Context context, String preferenceKey) {
         super(context, preferenceKey);
@@ -38,6 +59,7 @@ public class BatterySharePreferenceController extends BasePreferenceController i
 
     @Override
     public void updateState(Preference preference) {
+        mPreference = preference;
         boolean isEnabled = mPowerShareManager.isEnabled();
         boolean isPowerSaveMode = mPowerManager.isPowerSaveMode();
         if (isPowerSaveMode) {
@@ -56,6 +78,13 @@ public class BatterySharePreferenceController extends BasePreferenceController i
             }
         }
         preference.setEnabled(!isPowerSaveMode);
+
+        // Register for state change broadcasts
+        if (!mRegisteredReceiver) {
+            IntentFilter filter = new IntentFilter(PowerShareManager.ACTION_POWER_SHARE_CHANGED);
+            mContext.registerReceiver(mPowerShareReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            mRegisteredReceiver = true;
+        }
     }
 
     @Override

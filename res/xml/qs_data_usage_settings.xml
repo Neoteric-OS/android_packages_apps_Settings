@@ -20,7 +20,7 @@
     <org.neoteric.preference.SecureSettingMainSwitchPreference
         android:key="qs_show_data_usage"
         android:title="@string/qs_show_data_usage_title"
-        android:defaultValue="true" />
+        android:defaultValue="false" />
 
     <org.neoteric.preference.SecureSettingListPreference
         android:key="qs_data_usage_cycle_type"
